@@ -64,8 +64,36 @@ export function bearingToCardinal(deg) {
   return dirs[index];
 }
 
-export function formatDistance(meters) {
+const METERS_PER_MILE = 1609.344;
+const YARDS_PER_METER = 1.0936133;
+
+export function detectPreferredUnitSystem(
+  locale = typeof navigator !== 'undefined' ? navigator.language : 'en'
+) {
+  if (!locale || typeof locale !== 'string') return 'metric';
+  const region = locale.split(/[-_]/)[1]?.toUpperCase();
+  if (region === 'US' || region === 'GB' || region === 'LR' || region === 'MM') {
+    return 'imperial';
+  }
+  return 'metric';
+}
+
+export function formatDistance(meters, unitSystem = 'metric') {
   if (!Number.isFinite(meters) || meters < 0) return '—';
+
+  if (unitSystem === 'imperial') {
+    const yards = meters * YARDS_PER_METER;
+    if (yards < 440) {
+      if (yards < 20) return `${Math.max(1, Math.round(yards))} yd`;
+      return `${Math.round(yards / 5) * 5} yd`;
+    }
+    const miles = meters / METERS_PER_MILE;
+    if (miles < 10) {
+      return `${(Math.round(miles * 10) / 10).toFixed(1)} mi`;
+    }
+    return `${Math.round(miles)} mi`;
+  }
+
   if (meters < 1000) {
     if (meters < 20) return `${Math.max(1, Math.round(meters))} m`;
     return `${Math.round(meters / 5) * 5} m`;
@@ -74,6 +102,24 @@ export function formatDistance(meters) {
     return `${(Math.round(meters / 100) / 10).toFixed(1)} km`;
   }
   return `${Math.round(meters / 1000)} km`;
+}
+
+export function isAppleMobile(
+  userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '',
+  maxTouchPoints = typeof navigator !== 'undefined' ? navigator.maxTouchPoints || 0 : 0
+) {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return true;
+  if (/Macintosh/i.test(userAgent) && maxTouchPoints > 1) return true;
+  return false;
+}
+
+export function buildMapsUrl(place, userAgent, maxTouchPoints) {
+  const coords = `${place.lat},${place.lon}`;
+  if (isAppleMobile(userAgent, maxTouchPoints)) {
+    const q = encodeURIComponent(place.name || coords);
+    return `https://maps.apple.com/?ll=${encodeURIComponent(coords)}&q=${q}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}`;
 }
 
 // ~4.8 km/h walking speed with a 1.25x street detour factor.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pub-compass-v2';
+const CACHE_NAME = 'pub-compass-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './src/app.js',
   './src/compass.js',
   './src/geo.js',
+  './src/hours.js',
   './src/overpass.js',
 ];
 

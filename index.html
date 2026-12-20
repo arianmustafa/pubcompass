@@ -231,13 +231,23 @@
 
           <div class="pub-card-top">
             <span id="pub-rank" class="pub-rank"></span>
-            <span id="pub-type-badge" class="pub-type-badge" hidden>Pub</span>
+            <div class="pub-badges">
+              <span id="pub-open-badge" class="pub-open-badge" hidden></span>
+              <span id="pub-type-badge" class="pub-type-badge" hidden>Pub</span>
+            </div>
           </div>
 
           <h2 id="pub-name" class="pub-name">Waiting for your location…</h2>
 
           <div class="pub-stats">
-            <span id="pub-distance" class="pub-distance">—</span>
+            <button
+              id="pub-distance"
+              class="pub-distance"
+              type="button"
+              title="Tap to switch metric / imperial"
+            >
+              —
+            </button>
             <span id="pub-walk" class="pub-walk"></span>
             <span id="pub-bearing" class="pub-bearing"></span>
           </div>
@@ -259,8 +269,11 @@
               rel="noopener noreferrer"
               hidden
             >
-              Open in Maps
+              Maps
             </a>
+            <button id="share-btn" class="btn btn-outline" type="button" hidden>
+              Share
+            </button>
             <button id="reset-skipped-btn" class="btn btn-ghost" type="button" hidden>
               Reset
             </button>

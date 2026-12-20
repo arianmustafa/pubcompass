@@ -404,6 +404,33 @@ body {
   text-transform: uppercase;
 }
 
+.pub-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pub-open-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pub-open-badge[data-status='open'] {
+  background: rgba(92, 168, 107, 0.2);
+  border: 1px solid rgba(92, 168, 107, 0.55);
+  color: #b5e7bf;
+}
+
+.pub-open-badge[data-status='closed'] {
+  background: rgba(224, 90, 62, 0.18);
+  border: 1px solid rgba(224, 90, 62, 0.55);
+  color: #ffc5b8;
+}
+
 .pub-type-badge {
   padding: 2px 9px;
   border-radius: 999px;
@@ -445,10 +472,20 @@ body {
 }
 
 .pub-distance {
+  background: none;
+  border: none;
+  border-bottom: 1px dashed rgba(242, 204, 120, 0.35);
+  padding: 0 0 1px;
+  font-family: inherit;
   font-size: 1.3rem;
   font-weight: 700;
   color: var(--brass-bright);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pub-distance:active {
+  opacity: 0.75;
 }
 
 .pub-walk,
@@ -475,6 +512,7 @@ body {
 
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
 }
@@ -526,10 +564,10 @@ body {
 }
 
 .btn-outline {
-  flex: 1;
   background: rgba(255, 240, 205, 0.06);
   color: var(--cream);
   border-color: rgba(201, 151, 66, 0.45);
+  padding: 11px 13px;
 }
 
 .btn-ghost {

@@ -4,6 +4,7 @@ import {
   buildOverpassQuery,
   buildPhotonUrl,
   fetchNearbyPlaces,
+  fetchPlaceDetails,
   filterPlaces,
   parseOverpassElements,
   parsePhotonFeatures,
@@ -215,4 +216,38 @@ test('fetchNearbyPlaces translates abort/timeout into a clean user-facing error'
       }),
     /OpenStreetMap servers are busy right now/
   );
+});
+
+test('fetchPlaceDetails fetches OSM element tags and skips non-OSM IDs', async () => {
+  assert.equal(await fetchPlaceDetails({ id: 'demo/1', type: 'pub' }), null);
+
+  let requestedUrl = null;
+  const mockFetch = async (url) => {
+    requestedUrl = url;
+    return {
+      ok: true,
+      json: async () => ({
+        elements: [
+          {
+            tags: {
+              opening_hours: 'Mo-Su 12:00-23:00',
+              outdoor_seating: 'yes',
+              'addr:housenumber': '39',
+              'addr:street': 'Broadwick Street',
+            },
+          },
+        ],
+      }),
+    };
+  };
+
+  const details = await fetchPlaceDetails(
+    { id: 'way/273697641', type: 'pub' },
+    { fetchImpl: mockFetch, baseUrl: 'https://osm.example/api/0.6' }
+  );
+
+  assert.equal(requestedUrl, 'https://osm.example/api/0.6/way/273697641.json');
+  assert.equal(details.openingHours, 'Mo-Su 12:00-23:00');
+  assert.equal(details.outdoorSeating, true);
+  assert.equal(details.address, '39 Broadwick Street');
 });

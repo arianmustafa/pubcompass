@@ -3,6 +3,7 @@ import { haversineDistanceMeters } from './geo.js';
 export const ALLOWED_AMENITIES = Object.freeze(['pub', 'bar', 'biergarten']);
 
 export const PHOTON_ENDPOINT = 'https://photon.komoot.io/reverse';
+export const OSM_ELEMENT_BASE = 'https://api.openstreetmap.org/api/0.6';
 
 export const OVERPASS_ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
@@ -337,5 +338,31 @@ export async function fetchNearbyPlaces(
     radiusMeters: SEARCH_RADII_METERS[SEARCH_RADII_METERS.length - 1],
     fromCache: false,
     fetchedAt: Date.now(),
+  };
+}
+
+export async function fetchPlaceDetails(
+  place,
+  { fetchImpl = globalThis.fetch, baseUrl = OSM_ELEMENT_BASE, timeoutMs = 6000 } = {}
+) {
+  if (!place?.id) return null;
+  const match = String(place.id).match(/^(node|way|relation)\/(\d+)$/);
+  if (!match) return null;
+
+  const [, osmType, osmId] = match;
+  const url = `${baseUrl}/${osmType}/${osmId}.json`;
+
+  const response = await fetchWithTimeout(fetchImpl, url, { method: 'GET' }, timeoutMs);
+  if (!response.ok) return null;
+
+  const data = await response.json();
+  const tags = data?.elements?.[0]?.tags;
+  if (!tags) return null;
+
+  return {
+    openingHours: tags.opening_hours || null,
+    outdoorSeating: tags.outdoor_seating === 'yes' || place.type === 'biergarten',
+    website: tags.website || tags['contact:website'] || null,
+    address: buildAddress(tags),
   };
 }

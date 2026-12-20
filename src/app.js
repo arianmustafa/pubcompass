@@ -1,5 +1,7 @@
 import {
   bearingToCardinal,
+  buildMapsUrl,
+  detectPreferredUnitSystem,
   estimateWalkMinutes,
   formatDistance,
   haversineDistanceMeters,
@@ -7,11 +9,13 @@ import {
   sortPlacesByDistance,
   stepContinuousAngle,
 } from './geo.js';
-import { fetchNearbyPlaces, filterPlaces } from './overpass.js';
+import { fetchNearbyPlaces, fetchPlaceDetails, filterPlaces } from './overpass.js';
+import { evaluateOpeningHours } from './hours.js';
 import { CompassSensor } from './compass.js';
 
 const ARRIVAL_THRESHOLD_METERS = 25;
 const REFETCH_DRIFT_METERS = 650;
+const UNITS_STORAGE_KEY = 'pubcompass_units';
 
 const DEMO_LOCATION = { lat: 51.5136, lon: -0.1365 };
 const DEMO_PLACES = [
@@ -73,9 +77,20 @@ const TYPE_LABELS = {
   biergarten: 'Beer Garden',
 };
 
+function loadInitialUnitSystem() {
+  try {
+    const saved = window.localStorage.getItem(UNITS_STORAGE_KEY);
+    if (saved === 'metric' || saved === 'imperial') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return detectPreferredUnitSystem();
+}
+
 const state = {
   started: false,
   demoMode: false,
+  unitSystem: loadInitialUnitSystem(),
   userPos: null,
   lastFetchPos: null,
   rawPlaces: [],
@@ -97,6 +112,11 @@ const state = {
 let geoWatchId = null;
 let rafId = null;
 let fetchInFlight = false;
+let wakeLockSentinel = null;
+let shareFeedbackTimer = null;
+
+// Cache per-place OSM detail lookups (value: null while pending, or details object / false when done)
+const detailsCache = new Map();
 
 const els = {
   welcomeView: document.getElementById('welcome-view'),
@@ -113,6 +133,7 @@ const els = {
 
   pubCard: document.getElementById('pub-card'),
   pubRank: document.getElementById('pub-rank'),
+  pubOpenBadge: document.getElementById('pub-open-badge'),
   pubTypeBadge: document.getElementById('pub-type-badge'),
   pubName: document.getElementById('pub-name'),
   pubDistance: document.getElementById('pub-distance'),
@@ -124,6 +145,7 @@ const els = {
   arrivalBanner: document.getElementById('arrival-banner'),
 
   mapsLink: document.getElementById('maps-link'),
+  shareBtn: document.getElementById('share-btn'),
   nextBtn: document.getElementById('next-btn'),
   resetSkippedBtn: document.getElementById('reset-skipped-btn'),
   refreshBtn: document.getElementById('refresh-btn'),
@@ -156,6 +178,30 @@ const compassSensor = new CompassSensor({
   },
 });
 
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  if (wakeLockSentinel && !wakeLockSentinel.released) return;
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    wakeLockSentinel.addEventListener('release', () => {
+      wakeLockSentinel = null;
+    });
+  } catch {
+    // Wake lock can fail on low battery or unsupported browsers; ignore silently.
+  }
+}
+
+async function releaseWakeLock() {
+  if (!wakeLockSentinel) return;
+  try {
+    await wakeLockSentinel.release();
+  } catch {
+    // Ignore
+  } finally {
+    wakeLockSentinel = null;
+  }
+}
+
 function getFilteredSortedPlaces() {
   if (!state.userPos) return [];
   const filtered = filterPlaces(state.rawPlaces, {
@@ -175,6 +221,37 @@ function getAllMatchingCount() {
 function getCurrentTargetPub() {
   const list = getFilteredSortedPlaces();
   return list[0] || null;
+}
+
+function ensurePlaceDetails(place) {
+  if (!place || state.demoMode || place.openingHours) return;
+  if (detailsCache.has(place.id)) return;
+
+  detailsCache.set(place.id, null);
+  fetchPlaceDetails(place)
+    .then((details) => {
+      detailsCache.set(place.id, details || false);
+      if (!details) return;
+
+      const idx = state.rawPlaces.findIndex((p) => p.id === place.id);
+      if (idx === -1) return;
+
+      const existing = state.rawPlaces[idx];
+      state.rawPlaces[idx] = {
+        ...existing,
+        openingHours: existing.openingHours || details.openingHours,
+        address: existing.address || details.address,
+        outdoorSeating: existing.outdoorSeating || details.outdoorSeating,
+        website: existing.website || details.website,
+      };
+
+      if (getCurrentTargetPub()?.id === place.id) {
+        renderTargetPub();
+      }
+    })
+    .catch(() => {
+      detailsCache.set(place.id, false);
+    });
 }
 
 function updateTargetAngles() {
@@ -255,10 +332,12 @@ function renderTargetPub() {
 
   if (!target) {
     els.pubRank.textContent = '';
+    els.pubOpenBadge.hidden = true;
     els.pubTypeBadge.hidden = true;
     els.arrivalBanner.hidden = true;
     els.pubMeta.hidden = true;
     els.mapsLink.hidden = true;
+    els.shareBtn.hidden = true;
     els.nextBtn.disabled = true;
     els.compassContainer.classList.remove('arrived');
 
@@ -294,15 +373,26 @@ function renderTargetPub() {
     return;
   }
 
+  ensurePlaceDetails(target);
+
   const rankIndex = skippedCount + 1;
   els.pubRank.textContent = `#${rankIndex} of ${totalMatching} nearby`;
+
+  const openState = evaluateOpeningHours(target.openingHours);
+  if (openState.status === 'open' || openState.status === 'closed') {
+    els.pubOpenBadge.hidden = false;
+    els.pubOpenBadge.textContent = openState.label;
+    els.pubOpenBadge.dataset.status = openState.status;
+  } else {
+    els.pubOpenBadge.hidden = true;
+  }
 
   els.pubTypeBadge.hidden = false;
   els.pubTypeBadge.textContent = TYPE_LABELS[target.type] || 'Pub';
   els.pubTypeBadge.dataset.type = target.type;
 
   els.pubName.textContent = target.name;
-  els.pubDistance.textContent = formatDistance(target.distanceMeters);
+  els.pubDistance.textContent = formatDistance(target.distanceMeters, state.unitSystem);
 
   const mins = estimateWalkMinutes(target.distanceMeters);
   els.pubWalk.textContent = mins ? `~${mins} min walk` : '';
@@ -319,8 +409,8 @@ function renderTargetPub() {
   if (hasAddress) els.pubAddress.textContent = target.address;
 
   els.mapsLink.hidden = false;
-  const query = encodeURIComponent(`${target.lat},${target.lon}`);
-  els.mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+  els.mapsLink.href = buildMapsUrl(target);
+  els.shareBtn.hidden = false;
 
   els.nextBtn.disabled = sorted.length <= 1;
 
@@ -457,6 +547,7 @@ async function startLiveCompass() {
 
   // Request inside click handler so iOS Safari allows DeviceOrientation permission.
   await compassSensor.start();
+  requestWakeLock();
 
   if (!('geolocation' in navigator)) {
     state.error = 'Geolocation is not supported in this browser.';
@@ -480,6 +571,7 @@ async function startLiveCompass() {
 
 function startDemoMode() {
   compassSensor.stop();
+  releaseWakeLock();
   if (geoWatchId !== null) {
     navigator.geolocation.clearWatch(geoWatchId);
     geoWatchId = null;
@@ -501,8 +593,50 @@ function startDemoMode() {
   renderTargetPub();
 }
 
+async function shareCurrentPub() {
+  const target = getCurrentTargetPub();
+  if (!target) return;
+
+  const url = buildMapsUrl(target);
+  const dist = formatDistance(target.distanceMeters, state.unitSystem);
+  const text = `${target.name} (${dist} away)`;
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: target.name, text, url });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(`${text} — ${url}`);
+      els.shareBtn.textContent = 'Copied';
+      clearTimeout(shareFeedbackTimer);
+      shareFeedbackTimer = setTimeout(() => {
+        els.shareBtn.textContent = 'Share';
+      }, 1500);
+    } catch {
+      // Clipboard unavailable
+    }
+  }
+}
+
 els.startBtn.addEventListener('click', startLiveCompass);
 els.demoBtn.addEventListener('click', startDemoMode);
+els.shareBtn.addEventListener('click', shareCurrentPub);
+
+els.pubDistance.addEventListener('click', () => {
+  state.unitSystem = state.unitSystem === 'metric' ? 'imperial' : 'metric';
+  try {
+    window.localStorage.setItem(UNITS_STORAGE_KEY, state.unitSystem);
+  } catch {
+    // Ignore storage errors
+  }
+  renderTargetPub();
+});
 
 els.nextBtn.addEventListener('click', () => {
   const current = getCurrentTargetPub();
@@ -544,6 +678,12 @@ els.demoHeadingSlider.addEventListener('input', (e) => {
 
 els.exitDemoBtn.addEventListener('click', () => {
   startLiveCompass();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.started && !state.demoMode) {
+    requestWakeLock();
+  }
 });
 
 if (

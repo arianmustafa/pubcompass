@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bearingToCardinal,
+  buildMapsUrl,
   calculateBearing,
+  detectPreferredUnitSystem,
   estimateWalkMinutes,
   formatDistance,
   haversineDistanceMeters,
@@ -59,12 +61,34 @@ test('bearingToCardinal maps angles to 8-point compass directions', () => {
   assert.equal(bearingToCardinal(355), 'N');
 });
 
-test('formatDistance and estimateWalkMinutes format readable values', () => {
-  assert.equal(formatDistance(12), '12 m');
-  assert.equal(formatDistance(183), '185 m');
-  assert.equal(formatDistance(1450), '1.5 km');
-  assert.equal(formatDistance(14200), '14 km');
+test('formatDistance supports metric and imperial units', () => {
+  assert.equal(formatDistance(12, 'metric'), '12 m');
+  assert.equal(formatDistance(183, 'metric'), '185 m');
+  assert.equal(formatDistance(1450, 'metric'), '1.5 km');
+  assert.equal(formatDistance(14200, 'metric'), '14 km');
+
+  assert.equal(formatDistance(10, 'imperial'), '11 yd');
+  assert.equal(formatDistance(183, 'imperial'), '200 yd');
+  assert.equal(formatDistance(805, 'imperial'), '0.5 mi');
+  assert.equal(formatDistance(2400, 'imperial'), '1.5 mi');
   assert.equal(estimateWalkMinutes(160), 3);
+});
+
+test('detectPreferredUnitSystem picks imperial for US/GB and metric otherwise', () => {
+  assert.equal(detectPreferredUnitSystem('en-US'), 'imperial');
+  assert.equal(detectPreferredUnitSystem('en-GB'), 'imperial');
+  assert.equal(detectPreferredUnitSystem('de-DE'), 'metric');
+  assert.equal(detectPreferredUnitSystem('en-IE'), 'metric');
+});
+
+test('buildMapsUrl chooses Apple Maps on iOS and Google Maps elsewhere', () => {
+  const pub = { name: 'The Red Lion', lat: 51.5, lon: -0.13 };
+  const ios = buildMapsUrl(pub, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 5);
+  const android = buildMapsUrl(pub, 'Mozilla/5.0 (Linux; Android 14; Pixel 8)', 5);
+
+  assert.match(ios, /^https:\/\/maps\.apple\.com\//);
+  assert.match(ios, /The%20Red%20Lion/);
+  assert.match(android, /^https:\/\/www\.google\.com\/maps\/search\//);
 });
 
 test('sortPlacesByDistance orders closest places first', () => {
