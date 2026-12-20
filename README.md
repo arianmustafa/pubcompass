@@ -10,9 +10,9 @@ Live: https://arianmustafa.github.io/pubcompass/
 
 ## Usage
 
-Open the link above on your phone and tap **Start Compass**. On iOS or Android you can add it to your home screen to run it full-screen.
+Open the link above on your phone. On Android, GPS and the compass start immediately; on iOS, tap the compass dial once to allow motion sensor access. Add to your home screen to run full-screen.
 
-Live GPS and compass sensors require HTTPS. When running locally (or with `?demo`), a **Demo Mode** button is shown so you can test the compass with a manual heading slider.
+Live GPS and compass sensors require HTTPS. When running locally (or with `?demo`), a **Demo** toggle appears in the footer so you can test the compass with a manual heading slider.
 
 ## Local development
 

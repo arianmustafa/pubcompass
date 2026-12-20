@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractCompassHeading } from '../src/compass.js';
+import { extractCompassHeading, needsCompassPermissionPrompt } from '../src/compass.js';
+
+test('needsCompassPermissionPrompt detects iOS Safari requestPermission without triggering on Android', () => {
+  const withReq = { requestPermission: async () => 'granted' };
+  const iosUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)';
+  const androidUA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8)';
+
+  assert.equal(needsCompassPermissionPrompt(withReq, iosUA, 5), true);
+  assert.equal(needsCompassPermissionPrompt(withReq, androidUA, 5), false);
+  assert.equal(needsCompassPermissionPrompt({}, iosUA, 5), false);
+  assert.equal(needsCompassPermissionPrompt(undefined, iosUA, 5), false);
+});
 
 test('extractCompassHeading reads iOS webkitCompassHeading', () => {
   const res = extractCompassHeading(

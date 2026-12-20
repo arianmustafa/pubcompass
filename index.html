@@ -19,7 +19,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-    <link rel="stylesheet" href="./styles.css?v=5" />
+    <link rel="stylesheet" href="./styles.css?v=6" />
   </head>
   <body>
     <div class="app-shell">
@@ -37,31 +37,11 @@
         </div>
       </header>
 
-      <main id="welcome-view" class="welcome-view">
-        <div class="welcome-emblem" aria-hidden="true">
-          <svg viewBox="0 0 120 120" class="welcome-svg">
-            <circle cx="60" cy="60" r="54" fill="#13211a" stroke="#c89d54" stroke-width="5" />
-            <circle cx="60" cy="60" r="45" fill="none" stroke="#8a652d" stroke-width="1.2" stroke-dasharray="3 4" />
-            <polygon points="60,16 70,60 60,52 50,60" fill="#e6b65c" />
-            <polygon points="60,104 70,60 60,68 50,60" fill="#6f4d20" />
-            <circle cx="60" cy="60" r="8" fill="#d9a54c" stroke="#1b120c" stroke-width="2" />
-          </svg>
-        </div>
-
-        <p id="welcome-warning" class="welcome-warning" hidden></p>
-
-        <div class="welcome-actions">
-          <button id="start-btn" class="btn btn-primary" type="button">
-            Start Compass
-          </button>
-          <button id="demo-btn" class="btn btn-secondary" type="button" hidden>
-            Demo Mode
-          </button>
-        </div>
-      </main>
-
-      <main id="compass-view" class="compass-view" hidden>
+      <main id="compass-view" class="compass-view">
         <div class="status-bar">
+          <button id="enable-compass-btn" class="enable-compass-btn" type="button" hidden>
+            Tap compass to enable
+          </button>
           <span id="status-pill" class="status-pill" data-tone="loading">Acquiring GPS lock…</span>
         </div>
 
@@ -297,9 +277,10 @@
 
       <footer class="app-footer">
         <span>Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>
+        <button id="demo-btn" class="footer-demo-btn" type="button" hidden>Demo</button>
       </footer>
     </div>
 
-    <script type="module" src="./src/app.js?v=5"></script>
+    <script type="module" src="./src/app.js?v=6"></script>
   </body>
 </html>

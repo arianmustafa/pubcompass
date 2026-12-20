@@ -1,4 +1,4 @@
-import { normalizeAngle } from './geo.js';
+import { isAppleMobile, normalizeAngle } from './geo.js';
 
 function getScreenOrientationAngle() {
   if (typeof window === 'undefined') return 0;
@@ -9,6 +9,20 @@ function getScreenOrientationAngle() {
     return window.orientation;
   }
   return 0;
+}
+
+// iOS Safari requires DeviceOrientationEvent.requestPermission() inside a user tap.
+// Modern Chromium also exposes requestPermission() (returning 'prompt'), but Android Chrome
+// still delivers deviceorientationabsolute without a tap.
+export function needsCompassPermissionPrompt(
+  orientationEvent = typeof window !== 'undefined' ? window.DeviceOrientationEvent : undefined,
+  userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '',
+  maxTouchPoints = typeof navigator !== 'undefined' ? navigator.maxTouchPoints || 0 : 0
+) {
+  return (
+    typeof orientationEvent?.requestPermission === 'function' &&
+    isAppleMobile(userAgent, maxTouchPoints)
+  );
 }
 
 export function extractCompassHeading(event, screenAngle = getScreenOrientationAngle()) {
@@ -45,7 +59,7 @@ export class CompassSensor {
   }
 
   // Must be called from a user gesture on iOS Safari.
-  async start() {
+  async start({ skipPermissionRequest = false } = {}) {
     if (this._listening) return { ok: true };
 
     if (typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
@@ -56,7 +70,10 @@ export class CompassSensor {
       return { ok: false, reason: 'unsupported' };
     }
 
-    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+    if (
+      !skipPermissionRequest &&
+      typeof window.DeviceOrientationEvent.requestPermission === 'function'
+    ) {
       try {
         const result = await window.DeviceOrientationEvent.requestPermission();
         if (result !== 'granted') {

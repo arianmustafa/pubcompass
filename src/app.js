@@ -11,7 +11,7 @@ import {
 } from './geo.js';
 import { fetchNearbyPlaces, fetchPlaceDetails, filterPlaces } from './overpass.js';
 import { evaluateOpeningHours } from './hours.js';
-import { CompassSensor } from './compass.js';
+import { CompassSensor, needsCompassPermissionPrompt } from './compass.js';
 
 const ARRIVAL_THRESHOLD_METERS = 25;
 const REFETCH_DRIFT_METERS = 650;
@@ -87,9 +87,19 @@ function loadInitialUnitSystem() {
   return detectPreferredUnitSystem();
 }
 
+const isLocalDev =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname === '[::1]' ||
+    window.location.protocol === 'file:');
+
+const hasDemoParam =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
+
 const state = {
-  started: false,
   demoMode: false,
+  needsCompassTap: needsCompassPermissionPrompt(),
   unitSystem: loadInitialUnitSystem(),
   userPos: null,
   lastFetchPos: null,
@@ -115,16 +125,10 @@ let fetchInFlight = false;
 let wakeLockSentinel = null;
 let shareFeedbackTimer = null;
 
-// Cache per-place OSM detail lookups (value: null while pending, or details object / false when done)
 const detailsCache = new Map();
 
 const els = {
-  welcomeView: document.getElementById('welcome-view'),
-  compassView: document.getElementById('compass-view'),
-  startBtn: document.getElementById('start-btn'),
-  demoBtn: document.getElementById('demo-btn'),
-  welcomeWarning: document.getElementById('welcome-warning'),
-
+  enableCompassBtn: document.getElementById('enable-compass-btn'),
   statusPill: document.getElementById('status-pill'),
   compassRose: document.getElementById('compass-rose'),
   pubNeedle: document.getElementById('pub-needle'),
@@ -156,11 +160,13 @@ const els = {
   demoHeadingSlider: document.getElementById('demo-heading-slider'),
   demoHeadingValue: document.getElementById('demo-heading-value'),
   exitDemoBtn: document.getElementById('exit-demo-btn'),
+  demoBtn: document.getElementById('demo-btn'),
 };
 
 const compassSensor = new CompassSensor({
   onHeading: ({ heading, source, needsCalibration }) => {
     if (state.demoMode) return;
+    state.needsCompassTap = false;
     state.phoneHeading = heading;
     state.headingSource = source;
     state.needsCalibration = needsCalibration;
@@ -170,6 +176,7 @@ const compassSensor = new CompassSensor({
   onStatus: ({ state: sensorState, message }) => {
     if (state.demoMode) return;
     if (sensorState === 'active') {
+      state.needsCompassTap = false;
       state.statusBanner = null;
     } else if (message) {
       state.statusBanner = message;
@@ -268,6 +275,13 @@ function updateTargetAngles() {
 }
 
 function renderStatus() {
+  const showCompassPrompt = !state.demoMode && state.needsCompassTap && !state.error;
+  els.enableCompassBtn.hidden = !showCompassPrompt;
+  els.statusPill.hidden = showCompassPrompt;
+  els.compassContainer.classList.toggle('needs-tap', showCompassPrompt);
+
+  if (showCompassPrompt) return;
+
   let text = '';
   let tone = 'neutral';
 
@@ -329,6 +343,7 @@ function renderTargetPub() {
 
   els.resetSkippedBtn.hidden = skippedCount === 0;
   els.demoControls.hidden = !state.demoMode;
+  els.demoBtn.hidden = state.demoMode || !(isLocalDev || hasDemoParam);
 
   if (!target) {
     els.pubRank.textContent = '';
@@ -419,7 +434,11 @@ function renderTargetPub() {
   els.compassContainer.classList.toggle('arrived', arrived);
   if (arrived && !state.arrivedNotifiedIds.has(target.id)) {
     state.arrivedNotifiedIds.add(target.id);
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.vibrate === 'function' &&
+      (!navigator.userActivation || navigator.userActivation.hasBeenActive)
+    ) {
       navigator.vibrate([90, 50, 120]);
     }
   }
@@ -532,21 +551,34 @@ function handleGeoError(err) {
   renderTargetPub();
 }
 
-function showCompassView() {
-  state.started = true;
-  els.welcomeView.hidden = true;
-  els.compassView.hidden = false;
-  startAnimationLoop();
+async function handleEnableCompassTap() {
+  if (state.demoMode || !state.needsCompassTap) return;
+  const res = await compassSensor.start();
+  requestWakeLock();
+  if (res.ok || res.reason === 'denied' || res.reason === 'unsupported') {
+    state.needsCompassTap = false;
+    renderStatus();
+  }
 }
 
-async function startLiveCompass() {
+function startLiveCompass() {
   state.demoMode = false;
   state.error = null;
   state.skippedIds.clear();
-  showCompassView();
+  state.needsCompassTap = needsCompassPermissionPrompt();
+  startAnimationLoop();
 
-  // Request inside click handler so iOS Safari allows DeviceOrientation permission.
-  await compassSensor.start();
+  if (window.location.protocol !== 'https:' && !isLocalDev) {
+    state.error = 'Phones require HTTPS for GPS and compass access.';
+    renderStatus();
+    renderTargetPub();
+    return;
+  }
+
+  // On Android/desktop, attach compass listeners immediately; on iOS wait for a tap.
+  if (!state.needsCompassTap) {
+    compassSensor.start({ skipPermissionRequest: true });
+  }
   requestWakeLock();
 
   if (!('geolocation' in navigator)) {
@@ -578,6 +610,7 @@ function startDemoMode() {
   }
 
   state.demoMode = true;
+  state.needsCompassTap = false;
   state.error = null;
   state.loading = false;
   state.skippedIds.clear();
@@ -588,7 +621,7 @@ function startDemoMode() {
   state.needsCalibration = false;
   state.statusBanner = null;
 
-  showCompassView();
+  startAnimationLoop();
   renderStatus();
   renderTargetPub();
 }
@@ -624,7 +657,8 @@ async function shareCurrentPub() {
   }
 }
 
-els.startBtn.addEventListener('click', startLiveCompass);
+els.enableCompassBtn.addEventListener('click', handleEnableCompassTap);
+els.compassContainer.addEventListener('click', handleEnableCompassTap);
 els.demoBtn.addEventListener('click', startDemoMode);
 els.shareBtn.addEventListener('click', shareCurrentPub);
 
@@ -681,31 +715,10 @@ els.exitDemoBtn.addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.started && !state.demoMode) {
+  if (document.visibilityState === 'visible' && !state.demoMode) {
     requestWakeLock();
   }
 });
-
-const isLocalDev =
-  typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname === '[::1]' ||
-    window.location.protocol === 'file:' ||
-    new URLSearchParams(window.location.search).has('demo'));
-
-if (isLocalDev) {
-  els.demoBtn.hidden = false;
-}
-
-if (
-  typeof window !== 'undefined' &&
-  window.location.protocol !== 'https:' &&
-  !isLocalDev
-) {
-  els.welcomeWarning.hidden = false;
-  els.welcomeWarning.textContent = 'Phones require HTTPS for GPS and compass access.';
-}
 
 // Clear any previously installed v1/v2 service worker caches so users always get fresh code.
 if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
@@ -722,4 +735,10 @@ if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
       // Ignore cleanup errors
     }
   });
+}
+
+if (hasDemoParam) {
+  startDemoMode();
+} else {
+  startLiveCompass();
 }

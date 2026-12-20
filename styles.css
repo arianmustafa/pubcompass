@@ -121,41 +121,6 @@ body {
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
 }
 
-.welcome-view {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 24px;
-  padding: 12px 6px;
-}
-
-.welcome-svg {
-  width: 148px;
-  height: 148px;
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6));
-}
-
-.welcome-warning {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(224, 90, 62, 0.14);
-  border: 1px solid rgba(224, 90, 62, 0.45);
-  color: #ffc5b8;
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
-.welcome-actions {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .compass-view {
   flex: 1;
   display: flex;
@@ -167,6 +132,26 @@ body {
 .status-bar {
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.enable-compass-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e8bc62 0%, #bd862d 100%);
+  border: 1.5px solid #f7db94;
+  color: #1c1108;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.enable-compass-btn:active {
+  transform: scale(0.97);
 }
 
 .status-pill {
@@ -255,6 +240,18 @@ body {
     inset 0 2px 4px rgba(255, 240, 195, 0.55),
     inset 0 -3px 6px rgba(42, 24, 6, 0.85);
   transition: box-shadow 0.35s ease;
+}
+
+.compass-dial.needs-tap {
+  cursor: pointer;
+}
+
+.compass-dial.needs-tap .brass-bezel {
+  box-shadow:
+    0 0 22px rgba(242, 204, 120, 0.35),
+    0 14px 32px rgba(0, 0, 0, 0.72),
+    inset 0 2px 4px rgba(255, 240, 195, 0.55),
+    inset 0 -3px 6px rgba(42, 24, 6, 0.85);
 }
 
 .compass-dial.arrived .brass-bezel {
@@ -597,10 +594,11 @@ body {
   background: transparent;
   border: none;
   border-radius: 999px;
-  padding: 6px 11px;
-  font-size: 0.76rem;
+  padding: 6px 10px;
+  font-size: 0.73rem;
   font-weight: 600;
   color: var(--cream-muted);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -613,10 +611,11 @@ body {
   background: rgba(255, 240, 205, 0.06);
   border: 1px solid rgba(201, 151, 66, 0.32);
   border-radius: 999px;
-  padding: 7px 12px;
-  font-size: 0.78rem;
+  padding: 6px 11px;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--cream);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -626,10 +625,25 @@ body {
 }
 
 .app-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
   text-align: center;
   font-size: 0.72rem;
   color: rgba(201, 185, 153, 0.65);
   padding-top: 2px;
+}
+
+.footer-demo-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--brass-mid);
+  font-family: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .app-footer a {
