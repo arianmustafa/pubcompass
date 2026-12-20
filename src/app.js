@@ -686,15 +686,25 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+const isLocalDev =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname === '[::1]' ||
+    window.location.protocol === 'file:' ||
+    new URLSearchParams(window.location.search).has('demo'));
+
+if (isLocalDev) {
+  els.demoBtn.hidden = false;
+}
+
 if (
   typeof window !== 'undefined' &&
   window.location.protocol !== 'https:' &&
-  window.location.hostname !== 'localhost' &&
-  window.location.hostname !== '127.0.0.1'
+  !isLocalDev
 ) {
   els.welcomeWarning.hidden = false;
-  els.welcomeWarning.textContent =
-    'Phones require HTTPS for GPS and compass access. Use HTTPS for live mode, or open Demo Mode.';
+  els.welcomeWarning.textContent = 'Phones require HTTPS for GPS and compass access.';
 }
 
 // Clear any previously installed v1/v2 service worker caches so users always get fresh code.
