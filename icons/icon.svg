@@ -1,10 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#1b110a" />
-  <circle cx="256" cy="256" r="206" fill="#c99742" />
-  <circle cx="256" cy="256" r="184" fill="#13231b" stroke="#6d4b18" stroke-width="6" />
-  <circle cx="256" cy="256" r="154" fill="none" stroke="#c99742" stroke-width="3" stroke-dasharray="8 10" opacity="0.55" />
-  <polygon points="256,74 292,256 256,232 220,256" fill="#f2cc78" />
-  <polygon points="256,438 292,256 256,280 220,256" fill="#6b4a20" />
-  <circle cx="256" cy="256" r="40" fill="#23160d" stroke="#f2cc78" stroke-width="8" />
-  <circle cx="256" cy="256" r="16" fill="#f2cc78" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="brass" x1="88" y1="72" x2="424" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#dfb563" />
+      <stop offset="50%" stop-color="#c0903c" />
+      <stop offset="100%" stop-color="#966c26" />
+    </linearGradient>
+    <linearGradient id="needleLight" x1="256" y1="96" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e5be6e" />
+      <stop offset="100%" stop-color="#b88735" />
+    </linearGradient>
+  </defs>
+
+  <circle cx="256" cy="256" r="204" stroke="url(#brass)" stroke-width="18" />
+  <circle cx="256" cy="256" r="174" stroke="url(#brass)" stroke-width="3" stroke-opacity="0.35" />
+
+  <g stroke="url(#brass)" stroke-linecap="round">
+    <line x1="256" y1="68" x2="256" y2="100" stroke-width="10" />
+    <line x1="444" y1="256" x2="416" y2="256" stroke-width="7" stroke-opacity="0.7" />
+    <line x1="256" y1="444" x2="256" y2="416" stroke-width="7" stroke-opacity="0.7" />
+    <line x1="68" y1="256" x2="96" y2="256" stroke-width="7" stroke-opacity="0.7" />
+  </g>
+  <g fill="url(#brass)" fill-opacity="0.5">
+    <circle cx="381" cy="131" r="4.5" />
+    <circle cx="381" cy="381" r="4.5" />
+    <circle cx="131" cy="381" r="4.5" />
+    <circle cx="131" cy="131" r="4.5" />
+  </g>
+
+  <g transform="rotate(38 256 256)">
+    <path d="M256 100 L282 214 L256 206 L230 214 Z" fill="url(#needleLight)" />
+    <path d="M256 406 L276 298 L256 306 L236 298 Z" stroke="url(#brass)" stroke-width="7" stroke-linejoin="round" fill="none" stroke-opacity="0.72" />
+  </g>
+
+  <circle cx="256" cy="256" r="44" stroke="url(#brass)" stroke-width="8" />
+  <g transform="translate(232, 232)">
+    <path
+      d="M7 13 H31 L29.5 41 C29.3 43.2 27.5 45 25.3 45 H12.7 C10.5 45 8.7 43.2 8.5 41 L7 13 Z"
+      fill="url(#brass)"
+    />
+    <path
+      d="M31 19 H36 C39.5 19 42 21.5 42 25 V31 C42 34.5 39.5 37 36 37 H30"
+      stroke="url(#brass)"
+      stroke-width="4.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M6.5 11.5 C6.5 7 10.5 5 14 7 C16.5 3.5 22 3.5 24.5 7 C28 5 32 7 31.5 11.5 Z"
+      fill="url(#brass)"
+      fill-opacity="0.55"
+    />
+  </g>
 </svg>

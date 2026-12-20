@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icons/icon-512.png" alt="Pub Compass icon" width="128" />
+  <img src="icons/icon.svg" alt="Pub Compass icon" width="96" />
 </p>
 
 # Pub Compass
