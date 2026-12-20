@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1a110b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Pub Compass" />
+    <meta
+      name="description"
+      content="Compass web app that points to the nearest pub, bar, or beer garden using OpenStreetMap."
+    />
+    <title>The Pub Compass</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="pub-sign-header">
+        <div class="sign-chains" aria-hidden="true">
+          <span class="chain"></span>
+          <span class="chain"></span>
+        </div>
+        <div class="sign-plaque">
+          <span class="rivet tl" aria-hidden="true"></span>
+          <span class="rivet tr" aria-hidden="true"></span>
+          <span class="rivet bl" aria-hidden="true"></span>
+          <span class="rivet br" aria-hidden="true"></span>
+          <h1 class="sign-title">The Pub Compass</h1>
+        </div>
+      </header>
+
+      <main id="welcome-view" class="welcome-view">
+        <div class="welcome-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="welcome-svg">
+            <circle cx="60" cy="60" r="54" fill="#13211a" stroke="#c89d54" stroke-width="5" />
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#8a652d" stroke-width="1.2" stroke-dasharray="3 4" />
+            <polygon points="60,16 70,60 60,52 50,60" fill="#e6b65c" />
+            <polygon points="60,104 70,60 60,68 50,60" fill="#6f4d20" />
+            <circle cx="60" cy="60" r="8" fill="#d9a54c" stroke="#1b120c" stroke-width="2" />
+          </svg>
+        </div>
+
+        <p id="welcome-warning" class="welcome-warning" hidden></p>
+
+        <div class="welcome-actions">
+          <button id="start-btn" class="btn btn-primary" type="button">
+            Start Compass
+          </button>
+          <button id="demo-btn" class="btn btn-secondary" type="button">
+            Demo Mode
+          </button>
+        </div>
+      </main>
+
+      <main id="compass-view" class="compass-view" hidden>
+        <div class="status-bar">
+          <span id="status-pill" class="status-pill" data-tone="loading">Acquiring GPS lock…</span>
+        </div>
+
+        <section class="compass-stage" aria-label="Pub direction compass">
+          <div id="compass-dial" class="compass-dial">
+            <div class="lubber-notch" aria-hidden="true"></div>
+
+            <div class="brass-bezel">
+              <div class="dial-face">
+                <svg
+                  id="compass-rose"
+                  class="compass-layer compass-rose"
+                  viewBox="0 0 300 300"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <radialGradient id="dialGrad" cx="50%" cy="45%" r="55%">
+                      <stop offset="0%" stop-color="#1d3328" />
+                      <stop offset="72%" stop-color="#122119" />
+                      <stop offset="100%" stop-color="#0b1510" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="150" cy="150" r="144" fill="url(#dialGrad)" />
+                  <circle
+                    cx="150"
+                    cy="150"
+                    r="134"
+                    fill="none"
+                    stroke="#b5893f"
+                    stroke-width="1.2"
+                    stroke-opacity="0.55"
+                  />
+                  <circle
+                    cx="150"
+                    cy="150"
+                    r="102"
+                    fill="none"
+                    stroke="#b5893f"
+                    stroke-width="0.9"
+                    stroke-opacity="0.32"
+                  />
+                  <circle
+                    cx="150"
+                    cy="150"
+                    r="56"
+                    fill="none"
+                    stroke="#b5893f"
+                    stroke-width="0.8"
+                    stroke-opacity="0.25"
+                    stroke-dasharray="3 4"
+                  />
+
+                  <g opacity="0.22" fill="#d9ad5b">
+                    <polygon points="150,42 158,142 150,150 142,142" />
+                    <polygon points="150,258 158,158 150,150 142,158" />
+                    <polygon points="258,150 158,158 150,150 158,142" />
+                    <polygon points="42,150 142,158 150,150 142,142" />
+                    <polygon points="222,78 156,144 150,150 144,144" opacity="0.7" />
+                    <polygon points="78,78 144,144 150,150 144,156" opacity="0.7" />
+                    <polygon points="222,222 156,156 150,150 156,144" opacity="0.7" />
+                    <polygon points="78,222 144,156 150,150 156,156" opacity="0.7" />
+                  </g>
+
+                  <g stroke="#d2a556" stroke-linecap="round">
+                    <line x1="150" y1="12" x2="150" y2="26" stroke="#e45a3c" stroke-width="3" />
+                    <line x1="288" y1="150" x2="274" y2="150" stroke-width="2.5" />
+                    <line x1="150" y1="288" x2="150" y2="274" stroke-width="2.5" />
+                    <line x1="12" y1="150" x2="26" y2="150" stroke-width="2.5" />
+                    <line x1="150" y1="14" x2="150" y2="24" stroke-width="2" transform="rotate(45 150 150)" />
+                    <line x1="150" y1="14" x2="150" y2="24" stroke-width="2" transform="rotate(135 150 150)" />
+                    <line x1="150" y1="14" x2="150" y2="24" stroke-width="2" transform="rotate(225 150 150)" />
+                    <line x1="150" y1="14" x2="150" y2="24" stroke-width="2" transform="rotate(315 150 150)" />
+                    <g stroke-opacity="0.55" stroke-width="1.3">
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(15 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(30 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(60 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(75 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(105 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(120 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(150 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(165 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(195 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(210 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(240 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(255 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(285 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(300 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(330 150 150)" />
+                      <line x1="150" y1="16" x2="150" y2="23" transform="rotate(345 150 150)" />
+                    </g>
+                  </g>
+
+                  <text x="150" y="48" text-anchor="middle" class="cardinal cardinal-n">N</text>
+                  <text x="255" y="157" text-anchor="middle" class="cardinal">E</text>
+                  <text x="150" y="266" text-anchor="middle" class="cardinal">S</text>
+                  <text x="45" y="157" text-anchor="middle" class="cardinal">W</text>
+
+                  <text x="219" y="84" text-anchor="middle" class="subcardinal">NE</text>
+                  <text x="219" y="224" text-anchor="middle" class="subcardinal">SE</text>
+                  <text x="81" y="224" text-anchor="middle" class="subcardinal">SW</text>
+                  <text x="81" y="84" text-anchor="middle" class="subcardinal">NW</text>
+                </svg>
+
+                <svg
+                  id="pub-needle"
+                  class="compass-layer pub-needle"
+                  viewBox="0 0 300 300"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="needleGold" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#f7d586" />
+                      <stop offset="50%" stop-color="#e2a83f" />
+                      <stop offset="100%" stop-color="#a56e1d" />
+                    </linearGradient>
+                    <linearGradient id="needleTail" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#6b4a20" />
+                      <stop offset="100%" stop-color="#3c2710" />
+                    </linearGradient>
+                    <filter id="needleGlow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.65" />
+                    </filter>
+                  </defs>
+
+                  <g filter="url(#needleGlow)">
+                    <polygon points="150,232 160,150 140,150" fill="url(#needleTail)" />
+                    <circle cx="150" cy="222" r="5" fill="#c89643" stroke="#2a190b" stroke-width="1.5" />
+                    <polygon points="150,24 167,150 150,138 133,150" fill="url(#needleGold)" />
+                    <polygon points="150,24 150,138 133,150" fill="#ffe7ab" opacity="0.45" />
+                    <circle cx="150" cy="40" r="4.5" fill="#fff4cf" />
+                  </g>
+
+                  <circle cx="150" cy="150" r="22" fill="#23160d" stroke="#d8a84e" stroke-width="3.5" />
+                </svg>
+
+                <svg class="compass-layer" viewBox="0 0 300 300" aria-hidden="true">
+                  <circle cx="150" cy="150" r="16" fill="#17281f" stroke="#8f6829" stroke-width="1" />
+                  <g transform="translate(141, 139)">
+                    <path
+                      d="M3 5 L13 5 L12 20 C12 21 11 22 10 22 L6 22 C5 22 4 21 4 20 Z"
+                      fill="#e5a93c"
+                    />
+                    <path d="M13 8 C16.5 8 16.5 16 12.5 16" fill="none" stroke="#e5a93c" stroke-width="2" stroke-linecap="round" />
+                    <path d="M2.5 5 C2.5 2.5 5 2 6.5 3 C8 1.5 10.5 2 11.5 3 C13 2.5 14 3.5 13.5 5 Z" fill="#fff3d1" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <div id="heading-readout" class="heading-readout">000° N</div>
+          </div>
+        </section>
+
+        <section id="demo-controls" class="demo-controls" hidden>
+          <div class="demo-slider-row">
+            <label for="demo-heading-slider">Rotate phone:</label>
+            <input id="demo-heading-slider" type="range" min="0" max="359" value="0" />
+            <span id="demo-heading-value">0° N</span>
+          </div>
+          <button id="exit-demo-btn" class="btn-link" type="button">Switch to Live GPS</button>
+        </section>
+
+        <section id="pub-card" class="pub-card" aria-live="polite">
+          <div id="arrival-banner" class="arrival-banner" hidden>
+            You've arrived.
+          </div>
+
+          <div class="pub-card-top">
+            <span id="pub-rank" class="pub-rank"></span>
+            <span id="pub-type-badge" class="pub-type-badge" hidden>Pub</span>
+          </div>
+
+          <h2 id="pub-name" class="pub-name">Waiting for your location…</h2>
+
+          <div class="pub-stats">
+            <span id="pub-distance" class="pub-distance">—</span>
+            <span id="pub-walk" class="pub-walk"></span>
+            <span id="pub-bearing" class="pub-bearing"></span>
+          </div>
+
+          <div id="pub-meta" class="pub-meta" hidden>
+            <p id="pub-hours" class="pub-hours" hidden></p>
+            <p id="pub-address" class="pub-address" hidden></p>
+          </div>
+
+          <div class="card-actions">
+            <button id="next-btn" class="btn btn-brass" type="button" disabled>
+              Next Pub →
+            </button>
+            <a
+              id="maps-link"
+              class="btn btn-outline"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            >
+              Open in Maps
+            </a>
+            <button id="reset-skipped-btn" class="btn btn-ghost" type="button" hidden>
+              Reset
+            </button>
+          </div>
+        </section>
+
+        <section class="toolbar" aria-label="Filters and refresh">
+          <div class="filter-group" role="group" aria-label="Venue filter">
+            <button id="filter-all-btn" class="filter-chip active" type="button" aria-pressed="true">
+              Pubs &amp; Bars
+            </button>
+            <button id="filter-pub-btn" class="filter-chip" type="button" aria-pressed="false">
+              Pubs Only
+            </button>
+          </div>
+          <button id="refresh-btn" class="refresh-btn" type="button" aria-label="Refresh nearby pubs">
+            ↻ Refresh
+          </button>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>
+      </footer>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

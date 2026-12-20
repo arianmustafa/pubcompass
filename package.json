@@ -1,0 +1,11 @@
+{
+  "name": "pubcompass",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Compass web app that points to the nearest pub, bar, or beer garden.",
+  "scripts": {
+    "test": "node --test",
+    "dev": "python3 -m http.server 8080"
+  }
+}
