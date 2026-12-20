@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "description": "Compass web app that points to the nearest pub, bar, or beer garden.",
   "scripts": {
     "test": "node --test",
