@@ -25,6 +25,6 @@ npm test         # runs unit tests (Node 20+)
 
 ## Notes
 
-- **Data:** Queries [OpenStreetMap](https://www.openstreetmap.org/) via Overpass (`amenity=pub|bar|biergarten`, excluding nightclubs). Searches 2.5 km first, widening to 10 km and 25 km if empty, with fallback mirrors and a 30-minute `localStorage` cache (invalidated after moving 500 m).
+- **Data:** Queries [OpenStreetMap](https://www.openstreetmap.org/) data via [Photon](https://photon.komoot.io/) with automatic fallback to public Overpass mirrors (`amenity=pub|bar|biergarten`, excluding nightclubs). Searches 2 km first, widening to 5 km and 15 km if empty, with a 30-minute `localStorage` cache (invalidated after moving 500 m).
 - **Sensors:** Uses `webkitCompassHeading` on iOS (requested on button tap) and `deviceorientationabsolute` on Android, falling back to GPS movement heading when walking if no magnetometer is available.
 - **License / Attribution:** Code is [MIT](LICENSE); map data © OpenStreetMap contributors (ODbL).

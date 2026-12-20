@@ -281,7 +281,7 @@ function renderTargetPub() {
       els.pubName.textContent =
         state.filterMode === 'pub'
           ? 'No strict pubs nearby — try Pubs & Bars'
-          : 'No pubs or bars found within 25 km';
+          : 'No pubs or bars found within 15 km';
       els.pubDistance.textContent = '—';
       els.pubWalk.textContent = '';
       els.pubBearing.textContent = '';
