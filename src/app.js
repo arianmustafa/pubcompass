@@ -697,8 +697,19 @@ if (
     'Phones require HTTPS for GPS and compass access. Use HTTPS for live mode, or open Demo Mode.';
 }
 
+// Clear any previously installed v1/v2 service worker caches so users always get fresh code.
 if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  window.addEventListener('load', async () => {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      if (regs.length === 0) return;
+      await Promise.all(regs.map((r) => r.unregister()));
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
   });
 }
